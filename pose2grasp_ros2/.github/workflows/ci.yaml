@@ -1,0 +1,36 @@
+name: ROS 2 CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-22.04
+    container:
+      image: osrf/ros:humble-desktop-full
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y python3-pip ros-humble-cv-bridge ros-humble-tf2-ros ros-humble-tf2-geometry-msgs
+          pip3 install opencv-python numpy open3d joblib scikit-learn xgboost flake8 pytest
+          
+      - name: Lint with flake8
+        run: |
+          flake8 src --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 src --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+          
+      - name: Build
+        run: |
+          . /opt/ros/humble/setup.sh
+          colcon build --symlink-install
+          
+      - name: Test
+        run: |
+          . /opt/ros/humble/setup.sh
+          colcon test
